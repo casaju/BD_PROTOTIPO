@@ -148,22 +148,16 @@ def login_view(request):
             email = form.cleaned_data.get('email')
             senha = form.cleaned_data.get('senha')
 
-            # Tenta encontrar o usuário pelo email
-            try:
-                user_obj = User.objects.get(email=email)
-                username = user_obj.username
-            except User.DoesNotExist:
-                user_obj = None
-                username = None
-
-            # Autentica o usuário usando o email e a senha
-            user = authenticate(request, username=email, password=senha)
+            # Busca o usuário pelo email (filter().first() evita erro se houver email duplicado)
+            user_obj = User.objects.filter(email__iexact=email).first()
             
-            if user is not None:
-                login(request, user)
-                return redirect('home')
-            else:
-                form.add_error(None, "Email ou senha incorretos.")
+            if user_obj is not None:
+                user = authenticate(request, username=user_obj.username, password=senha)
+                if user is not None:
+                    login(request, user)
+                    return redirect('home')
+            
+            form.add_error(None, "Email ou senha incorretos.")
     else:
         form = LoginForm()
 
